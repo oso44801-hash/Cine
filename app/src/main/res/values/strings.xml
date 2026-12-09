@@ -1,0 +1,74 @@
+<resources>
+    <string name="app_name">CinePulse</string>
+
+    <!-- Auth Screen -->
+    <string name="auth_badge">PLATAFORMA DE STREAMING</string>
+    <string name="auth_headline">TU CINE PRIVADO EN LA NUBE</string>
+    <string name="auth_subtitle">Explora películas y series en modo solo lectura. Solo el administrador autorizado puede editar títulos, enlaces y configuración.</string>
+    <string name="auth_google_button">Continuar con Google</string>
+    <string name="auth_security_note">Protegido con Google Sign-In y reglas de acceso en servidor.</string>
+    <string name="auth_error_missing_client_id">Falta la configuración de Google Sign-In (default_web_client_id).</string>
+    <string name="auth_error_unexpected_credential">Tipo de credencial inesperado.</string>
+    <string name="auth_error_generic">No se pudo iniciar sesión. Inténtalo de nuevo.</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Inicio</string>
+    <string name="nav_explore">Explorar</string>
+    <string name="nav_my_list">Mi Lista</string>
+    <string name="nav_admin">Admin</string>
+
+    <!-- Role badges -->
+    <string name="badge_admin">ADMIN</string>
+    <string name="badge_read_only">SOLO LECTURA</string>
+
+    <!-- Actions -->
+    <string name="action_watch">Ver ahora</string>
+    <string name="action_my_list_add">Mi Lista</string>
+    <string name="action_my_list_added">En Mi Lista</string>
+    <string name="action_more_info">Detalles</string>
+    <string name="action_trailer">Ver tráiler</string>
+    <string name="action_sign_out">Cerrar sesión</string>
+    <string name="action_edit_link">Editar link "Ver"</string>
+    <string name="action_edit_title">Editar ficha</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_close">Cerrar</string>
+    <string name="action_retry">Reintentar</string>
+    <string name="action_open_external">Abrir externo</string>
+    <string name="action_add_title">Nuevo título</string>
+    <string name="action_seed_catalog">Cargar catálogo de ejemplo</string>
+
+    <!-- Home Sections -->
+    <string name="section_continue_watching">SEGUIR VIENDO</string>
+    <string name="section_trending">TENDENCIAS AHORA</string>
+    <string name="section_new_releases">NUEVOS ESTRENOS</string>
+    <string name="section_top_ten">TOP 10</string>
+    <string name="section_originals">ORIGINALES</string>
+    <string name="section_all_catalog">TODO EL CATÁLOGO</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_brand_logo">Logotipo de CinePulse</string>
+    <string name="cd_search">Buscar</string>
+    <string name="cd_clear_search">Limpiar búsqueda</string>
+    <string name="cd_account">Cuenta y permisos</string>
+    <string name="cd_play">Reproducir</string>
+    <string name="cd_back">Volver</string>
+    <string name="cd_close">Cerrar</string>
+    <string name="cd_edit_link">Editar enlace de reproducción</string>
+    <string name="cd_bookmark">Guardar en Mi Lista</string>
+
+    <!-- Empty & status messages -->
+    <string name="empty_catalog_user_title">Catálogo en preparación</string>
+    <string name="empty_catalog_user_subtitle">Aún no hay títulos publicados. Cuando el administrador añada películas o series aparecerán aquí automáticamente.</string>
+    <string name="empty_catalog_admin_title">Tu catálogo está vacío</string>
+    <string name="empty_catalog_admin_subtitle">Crea tu primer título con su enlace de streaming o carga 8 ejemplos listos para probar y personalizar.</string>
+    <string name="empty_search_title">Sin resultados</string>
+    <string name="empty_search_subtitle">Prueba a cambiar la búsqueda, los géneros o la nota mínima.</string>
+    <string name="empty_mylist_title">Tu lista está vacía</string>
+    <string name="empty_mylist_subtitle">Pulsa «+ Mi Lista» en cualquier película o serie para guardarla aquí en tu cuenta privada.</string>
+    <string name="no_link_title">Enlace de reproducción pendiente</string>
+    <string name="no_link_user_msg">El administrador todavía no ha añadido un enlace de streaming para este título.</string>
+    <string name="no_link_admin_msg">Aún no has configurado una URL en el botón «Ver» de este título. Puedes añadirla ahora mismo.</string>
+    <string name="maintenance_title">Mantenimiento en curso</string>
+</resources>

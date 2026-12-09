@@ -1,0 +1,6 @@
+{
+  "name": "CinePulse",
+  "description": "Catálogo de streaming con acceso de solo lectura para usuarios y panel de administración exclusivo para gestionar títulos, configuración y enlaces de reproducción.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

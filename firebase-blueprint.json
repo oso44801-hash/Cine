@@ -1,0 +1,113 @@
+{
+  "entities": {
+    "CatalogItem": {
+      "title": "CatalogItem",
+      "description": "Movie or series entry in the CinePulse streaming catalog. Readable by authenticated users when published; writable exclusively by verified administrators.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Display title (1-120 chars)." },
+        "synopsis": { "type": "string", "description": "Plot synopsis (0-1200 chars)." },
+        "mediaType": { "type": "string", "enum": ["movie", "series"], "description": "Whether the title is a movie or a series." },
+        "year": { "type": "integer", "description": "Release year (1900-2100)." },
+        "duration": { "type": "string", "description": "Runtime or season count label (0-40 chars)." },
+        "ageRating": { "type": "string", "description": "Content maturity badge such as PG-13 or +16 (0-16 chars)." },
+        "rating": { "type": "number", "description": "Score from 0.0 to 10.0." },
+        "genres": { "type": "array", "description": "Up to 6 genre labels (each <= 32 chars)." },
+        "section": { "type": "string", "enum": ["trending", "new_releases", "originals", "catalog"], "description": "Primary home carousel grouping." },
+        "featured": { "type": "boolean", "description": "Whether the title appears in the top hero carousel." },
+        "topRank": { "type": "integer", "description": "Rank from 1 to 10 in Top 10 row, or 0 if unranked." },
+        "visibility": { "type": "string", "enum": ["published", "draft"], "description": "Draft items are visible only to admins." },
+        "posterUrl": { "type": "string", "description": "Optional remote HTTPS poster image URL (0-1000 chars)." },
+        "backdropUrl": { "type": "string", "description": "Optional remote HTTPS wide backdrop image URL (0-1000 chars)." },
+        "artworkKey": { "type": "string", "enum": ["cosmos", "vanguard", "ember", "horizon"], "description": "Fallback bundled artwork key." },
+        "watchUrl": { "type": "string", "description": "Admin-configured streaming or external player URL (0-2000 chars, http/https or empty)." },
+        "watchMode": { "type": "string", "enum": ["external", "webview", "stream"], "description": "How the Ver button launches watchUrl." },
+        "watchLabel": { "type": "string", "description": "Customizable label for the Ver button (1-40 chars)." },
+        "trailerUrl": { "type": "string", "description": "Optional trailer URL (0-2000 chars)." },
+        "seasonInfo": { "type": "string", "description": "Optional current season/episode text e.g. T2 · E4 (0-60 chars)." },
+        "sourceHost": { "type": "string", "description": "Optional label describing the stream host e.g. Cloudflare R2 (0-60 chars)." },
+        "ownerId": { "type": "string", "description": "Immutable UID of the admin who created the item." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Immutable server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last modified server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "title", "synopsis", "mediaType", "year", "duration", "ageRating",
+        "rating", "genres", "section", "featured", "topRank", "visibility",
+        "posterUrl", "backdropUrl", "artworkKey", "watchUrl", "watchMode",
+        "watchLabel", "trailerUrl", "seasonInfo", "sourceHost", "ownerId",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global CinePulse branding, theme preset, and section visibility settings. Read-only for regular users; writable exclusively by admins.",
+      "type": "object",
+      "properties": {
+        "appTitle": { "type": "string", "description": "Brand header text (1-40 chars)." },
+        "heroSubtitle": { "type": "string", "description": "Tagline displayed on auth and headers (0-160 chars)." },
+        "announcementBanner": { "type": "string", "description": "Optional broadcast banner message (0-200 chars)." },
+        "accentTheme": { "type": "string", "enum": ["emerald", "crimson", "amber"], "description": "Active accent palette preset." },
+        "defaultWatchMode": { "type": "string", "enum": ["external", "webview", "stream"], "description": "Default playback mode for new titles." },
+        "showTopTen": { "type": "boolean", "description": "Show Top 10 ranked row on Home." },
+        "showContinueWatching": { "type": "boolean", "description": "Show user personal Continue Watching row on Home." },
+        "showOriginals": { "type": "boolean", "description": "Show Originals row on Home." },
+        "maintenanceMode": { "type": "boolean", "description": "Displays maintenance notice to non-admin users when enabled." },
+        "maintenanceMessage": { "type": "string", "description": "Custom maintenance message (0-240 chars)." },
+        "updatedBy": { "type": "string", "description": "UID of the admin who last saved settings." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Immutable server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last updated server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "appTitle", "heroSubtitle", "announcementBanner", "accentTheme",
+        "defaultWatchMode", "showTopTen", "showContinueWatching", "showOriginals",
+        "maintenanceMode", "maintenanceMessage", "updatedBy", "createdAt", "updatedAt"
+      ]
+    },
+    "WatchlistEntry": {
+      "title": "WatchlistEntry",
+      "description": "Strictly private per-user bookmark and viewing progress entry under /users/{userId}/watchlist.",
+      "type": "object",
+      "properties": {
+        "catalogItemId": { "type": "string", "description": "Referenced catalog document ID matching the watchlist document ID." },
+        "bookmarked": { "type": "boolean", "description": "True if saved in the user's Mi Lista." },
+        "progressPercent": { "type": "integer", "description": "Viewing progress percentage (0-100)." },
+        "episodeLabel": { "type": "string", "description": "Optional last episode label (0-40 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Immutable server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last updated server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "catalogItemId", "bookmarked", "progressPercent", "episodeLabel",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator UID allowlist entry managed solely by verified admins.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "description": "Admin email address (3-120 chars)." },
+        "addedBy": { "type": "string", "description": "UID of the admin who granted access." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["email", "addedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/catalog/{itemId}": {
+      "schema": { "$ref": "#/entities/CatalogItem" },
+      "description": "Streaming catalog movies and series. Published items are read-only for signed-in users; all mutations require admin."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Single global configuration document at settings/app_config. Read-only for signed-in users; admin-only writes."
+    },
+    "/users/{userId}/watchlist/{itemId}": {
+      "schema": { "$ref": "#/entities/WatchlistEntry" },
+      "description": "Private user-scoped Mi Lista bookmarks and personal watch progress."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Additional verified admin UIDs controlled exclusively by existing admins."
+    }
+  }
+}

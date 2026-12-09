@@ -1,0 +1,260 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Zero-read email check for bootstrapped owner (requires verified email to prevent spoofing)
+    function isAdminEmail() {
+      return isSignedIn() &&
+             request.auth.token.email == 'sptifi944@gmail.com' &&
+             request.auth.token.email_verified == true;
+    }
+
+    // Full admin verification for single-document operations (bootstrapped owner OR /admins/{uid})
+    function isAdmin() {
+      return isAdminEmail() ||
+             (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidUrlOrEmpty(val, maxLen) {
+      return val is string &&
+             val.size() <= maxLen &&
+             (val.size() == 0 || val.matches('^https?://.*'));
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Schema Validation Blueprints ---
+    function isValidCatalogItem(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.synopsis is string && data.synopsis.size() <= 1200 &&
+             data.mediaType in ['movie', 'series'] &&
+             data.year is int && data.year >= 1900 && data.year <= 2100 &&
+             data.duration is string && data.duration.size() <= 40 &&
+             data.ageRating is string && data.ageRating.size() <= 16 &&
+             data.rating is number && data.rating >= 0.0 && data.rating <= 10.0 &&
+             data.genres is list && data.genres.size() <= 6 &&
+             (data.genres.size() == 0 || (data.genres[0] is string && data.genres[0].size() <= 32)) &&
+             data.section in ['trending', 'new_releases', 'originals', 'catalog'] &&
+             data.featured is bool &&
+             data.topRank is int && data.topRank >= 0 && data.topRank <= 10 &&
+             data.visibility in ['published', 'draft'] &&
+             isValidUrlOrEmpty(data.posterUrl, 1000) &&
+             isValidUrlOrEmpty(data.backdropUrl, 1000) &&
+             data.artworkKey in ['cosmos', 'vanguard', 'ember', 'horizon'] &&
+             isValidUrlOrEmpty(data.watchUrl, 2000) &&
+             data.watchMode in ['external', 'webview', 'stream'] &&
+             data.watchLabel is string && data.watchLabel.size() >= 1 && data.watchLabel.size() <= 40 &&
+             isValidUrlOrEmpty(data.trailerUrl, 2000) &&
+             data.seasonInfo is string && data.seasonInfo.size() <= 60 &&
+             data.sourceHost is string && data.sourceHost.size() <= 60 &&
+             data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAppSettings(data) {
+      return data.appTitle is string && data.appTitle.size() >= 1 && data.appTitle.size() <= 40 &&
+             data.heroSubtitle is string && data.heroSubtitle.size() <= 160 &&
+             data.announcementBanner is string && data.announcementBanner.size() <= 200 &&
+             data.accentTheme in ['emerald', 'crimson', 'amber'] &&
+             data.defaultWatchMode in ['external', 'webview', 'stream'] &&
+             data.showTopTen is bool &&
+             data.showContinueWatching is bool &&
+             data.showOriginals is bool &&
+             data.maintenanceMode is bool &&
+             data.maintenanceMessage is string && data.maintenanceMessage.size() <= 240 &&
+             data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWatchlistEntry(data) {
+      return data.catalogItemId is string && isValidId(data.catalogItemId) &&
+             data.bookmarked is bool &&
+             data.progressPercent is int && data.progressPercent >= 0 && data.progressPercent <= 100 &&
+             data.episodeLabel is string && data.episodeLabel.size() <= 40 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAdminRecord(data) {
+      return data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // --- /catalog/{itemId} : Read-only published titles for users, Admin-only CRUD ---
+    match /catalog/{itemId} {
+      allow get: if isSignedIn() &&
+                    isValidId(itemId) &&
+                    (existing().visibility == 'published' || isAdmin());
+
+      // No get()/exists() inside list; users MUST filter whereEqualTo("visibility", "published")
+      allow list: if isSignedIn() &&
+                     (existing().visibility == 'published' || isAdminEmail());
+
+      allow create: if isSignedIn() &&
+                       isValidId(itemId) &&
+                       incoming().keys().hasAll([
+                         'title', 'synopsis', 'mediaType', 'year', 'duration', 'ageRating',
+                         'rating', 'genres', 'section', 'featured', 'topRank', 'visibility',
+                         'posterUrl', 'backdropUrl', 'artworkKey', 'watchUrl', 'watchMode',
+                         'watchLabel', 'trailerUrl', 'seasonInfo', 'sourceHost', 'ownerId',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'title', 'synopsis', 'mediaType', 'year', 'duration', 'ageRating',
+                         'rating', 'genres', 'section', 'featured', 'topRank', 'visibility',
+                         'posterUrl', 'backdropUrl', 'artworkKey', 'watchUrl', 'watchMode',
+                         'watchLabel', 'trailerUrl', 'seasonInfo', 'sourceHost', 'ownerId',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().ownerId == request.auth.uid &&
+                       isValidCatalogItem(incoming()) &&
+                       isAdmin();
+
+      allow update: if isSignedIn() &&
+                       isValidId(itemId) &&
+                       isValidCatalogItem(incoming()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isAdmin() && (
+                         // Action: Quick-edit Ver button link & playback mode
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'watchUrl', 'watchMode', 'watchLabel', 'sourceHost', 'updatedAt'
+                         ]) ||
+                         // Action: Toggle visibility, featured banner, or Top 10 rank
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'visibility', 'featured', 'topRank', 'section', 'updatedAt'
+                         ]) ||
+                         // Action: Full admin catalog entry update
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'synopsis', 'mediaType', 'year', 'duration', 'ageRating',
+                           'rating', 'genres', 'section', 'featured', 'topRank', 'visibility',
+                           'posterUrl', 'backdropUrl', 'artworkKey', 'watchUrl', 'watchMode',
+                           'watchLabel', 'trailerUrl', 'seasonInfo', 'sourceHost', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isSignedIn() && isValidId(itemId) && isAdmin();
+    }
+
+    // --- /settings/{settingId} : Global app config (only app_config doc), Admin-only write ---
+    match /settings/{settingId} {
+      allow get: if isSignedIn() && settingId == 'app_config';
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       settingId == 'app_config' &&
+                       incoming().keys().hasAll([
+                         'appTitle', 'heroSubtitle', 'announcementBanner', 'accentTheme',
+                         'defaultWatchMode', 'showTopTen', 'showContinueWatching', 'showOriginals',
+                         'maintenanceMode', 'maintenanceMessage', 'updatedBy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'appTitle', 'heroSubtitle', 'announcementBanner', 'accentTheme',
+                         'defaultWatchMode', 'showTopTen', 'showContinueWatching', 'showOriginals',
+                         'maintenanceMode', 'maintenanceMessage', 'updatedBy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().updatedBy == request.auth.uid &&
+                       isValidAppSettings(incoming()) &&
+                       isAdmin();
+
+      allow update: if isSignedIn() &&
+                       settingId == 'app_config' &&
+                       isValidAppSettings(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedBy == request.auth.uid &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'appTitle', 'heroSubtitle', 'announcementBanner', 'accentTheme',
+                         'defaultWatchMode', 'showTopTen', 'showContinueWatching', 'showOriginals',
+                         'maintenanceMode', 'maintenanceMessage', 'updatedBy', 'updatedAt'
+                       ]) &&
+                       isAdmin();
+
+      allow delete: if false;
+    }
+
+    // --- /users/{userId}/watchlist/{itemId} : Private user bookmarks & viewing progress ---
+    match /users/{userId}/watchlist/{itemId} {
+      allow get: if isOwner(userId) && isValidId(itemId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(itemId) &&
+                       incoming().catalogItemId == itemId &&
+                       incoming().keys().hasAll([
+                         'catalogItemId', 'bookmarked', 'progressPercent', 'episodeLabel',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'catalogItemId', 'bookmarked', 'progressPercent', 'episodeLabel',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidWatchlistEntry(incoming()) &&
+                       exists(/databases/$(database)/documents/catalog/$(itemId));
+
+      allow update: if isOwner(userId) &&
+                       isValidId(itemId) &&
+                       isValidWatchlistEntry(incoming()) &&
+                       incoming().catalogItemId == existing().catalogItemId &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action: Toggle bookmark in Mi Lista
+                         incoming().diff(existing()).affectedKeys().hasOnly(['bookmarked', 'updatedAt']) ||
+                         // Action: Update viewing progress
+                         incoming().diff(existing()).affectedKeys().hasOnly(['progressPercent', 'episodeLabel', 'updatedAt']) ||
+                         // Action: Combined bookmark & progress update
+                         incoming().diff(existing()).affectedKeys().hasOnly(['bookmarked', 'progressPercent', 'episodeLabel', 'updatedAt'])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(itemId);
+    }
+
+    // --- /admins/{adminId} : Additional trusted admin registry (no self-assignment) ---
+    match /admins/{adminId} {
+      allow get: if isSignedIn() &&
+                    isValidId(adminId) &&
+                    (request.auth.uid == adminId || isAdmin());
+      allow list: if isAdminEmail();
+
+      allow create: if isSignedIn() &&
+                       isValidId(adminId) &&
+                       incoming().keys().hasAll(['email', 'addedBy', 'createdAt']) &&
+                       incoming().keys().hasOnly(['email', 'addedBy', 'createdAt']) &&
+                       incoming().addedBy == request.auth.uid &&
+                       isValidAdminRecord(incoming()) &&
+                       isAdmin();
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(adminId) && isAdmin();
+    }
+  }
+}
